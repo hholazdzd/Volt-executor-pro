@@ -1,1 +1,1277 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>Volt Executor UI — iPadOS</title>
+  <style>
+    :root {
+      --bg-window: #0b0714;
+      --bg-sidebar: #110b21;
+      --bg-panel: #150e29;
+      --bg-card: #1b1235;
+      --bg-input: #0e091b;
+      --border: #2c1d52;
+      --border-active: #7c3aed;
+      --accent: #7c3aed;
+      --accent-hover: #8b5cf6;
+      --accent-soft: rgba(124, 58, 237, 0.22);
+      --text: #f3efff;
+      --text-muted: #9e8ec4;
+      --success: #22c55e;
+      --warning: #f59e0b;
+      --danger: #ef4444;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+      --safe-left: env(safe-area-inset-left, 0px);
+      --safe-right: env(safe-area-inset-right, 0px);
+    }
 
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: rgba(124, 58, 237, 0.25);
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      background: var(--bg-window);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+      overflow: hidden;
+    }
+
+    .app-shell {
+      display: flex;
+      flex-direction: column;
+      width: 100%;
+      height: 100%;
+      padding-top: var(--safe-top);
+      padding-bottom: var(--safe-bottom);
+      padding-left: var(--safe-left);
+      padding-right: var(--safe-right);
+    }
+
+    .top-bar {
+      min-height: 48px;
+      background: #0e081b;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 6px 14px;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+
+    .window-dots {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+    .dot.red { background: #ff5f56; }
+    .dot.yellow { background: #ffbd2e; }
+    .dot.green { background: #27c93f; }
+
+    .app-title {
+      font-weight: 700;
+      font-size: 14px;
+      letter-spacing: 0.3px;
+      color: var(--text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .target-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      font-size: 12px;
+      color: var(--text-muted);
+      white-space: nowrap;
+    }
+
+    .target-pill.attached {
+      border-color: rgba(34, 197, 94, 0.55);
+      color: #86efac;
+      background: rgba(34, 197, 94, 0.12);
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--warning);
+    }
+
+    .target-pill.attached .status-dot {
+      background: var(--success);
+    }
+
+    .workspace {
+      display: grid;
+      grid-template-columns: 205px minmax(0, 1fr) 295px;
+      flex: 1;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    .sidebar {
+      background: var(--bg-sidebar);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 10px;
+      gap: 10px;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .brand {
+      font-size: 22px;
+      font-weight: 900;
+      letter-spacing: 1.5px;
+      color: #c4b5fd;
+      padding: 4px 8px 10px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .nav-list {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      margin-top: 6px;
+    }
+
+    .nav-btn {
+      width: 100%;
+      min-height: 44px;
+      padding: 9px 12px;
+      border-radius: 10px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 14px;
+      font-weight: 600;
+      text-align: left;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      touch-action: manipulation;
+    }
+
+    .nav-btn.active {
+      background: var(--accent-soft);
+      border-color: var(--border-active);
+      color: #fff;
+    }
+
+    .status-box {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px;
+      font-size: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .status-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .status-label { color: var(--text-muted); }
+    .status-val { font-weight: 600; text-align: right; }
+    .status-val.ok { color: #4ade80; }
+    .status-val.warn { color: #fbbf24; }
+
+    .center-pane {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      min-height: 0;
+      background: var(--bg-panel);
+      overflow: hidden;
+    }
+
+    .tabs-bar {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 10px;
+      background: #120b24;
+      border-bottom: 1px solid var(--border);
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      flex-shrink: 0;
+    }
+
+    .tab-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      min-height: 38px;
+      padding: 6px 12px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      color: var(--text-muted);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      touch-action: manipulation;
+    }
+
+    .tab-chip.active {
+      background: var(--accent-soft);
+      border-color: var(--border-active);
+      color: #fff;
+    }
+
+    .tab-close {
+      background: transparent;
+      border: none;
+      color: inherit;
+      font-size: 15px;
+      line-height: 1;
+      padding: 2px 4px;
+      cursor: pointer;
+    }
+
+    .add-tab-btn {
+      min-width: 38px;
+      min-height: 38px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      color: var(--text);
+      font-size: 18px;
+      font-weight: 700;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+
+    .editor-wrap {
+      display: flex;
+      flex: 1;
+      min-height: 150px;
+      background: var(--bg-input);
+      border-bottom: 1px solid var(--border);
+      overflow: hidden;
+    }
+
+    .line-numbers {
+      width: 44px;
+      padding: 12px 6px;
+      background: #0b0715;
+      color: #6b5b95;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 13px;
+      line-height: 1.5;
+      text-align: right;
+      user-select: none;
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+
+    textarea.code-editor {
+      flex: 1;
+      width: 100%;
+      height: 100%;
+      padding: 12px;
+      border: none;
+      outline: none;
+      resize: none;
+      background: transparent;
+      color: #ede9fe;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 13px;
+      line-height: 1.5;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .console-pane {
+      height: 165px;
+      display: flex;
+      flex-direction: column;
+      background: #0d0819;
+      flex-shrink: 0;
+    }
+
+    .console-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 6px 10px;
+      border-bottom: 1px solid var(--border);
+      background: #120b24;
+      gap: 8px;
+    }
+
+    .console-tabs {
+      display: flex;
+      gap: 6px;
+    }
+
+    .ctab-btn {
+      min-height: 34px;
+      padding: 4px 12px;
+      border-radius: 8px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+
+    .ctab-btn.active {
+      background: var(--accent-soft);
+      border-color: var(--border-active);
+      color: #fff;
+    }
+
+    .console-log {
+      flex: 1;
+      padding: 8px 12px;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 12px;
+      line-height: 1.45;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .right-pane {
+      background: var(--bg-sidebar);
+      border-left: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 10px;
+      gap: 10px;
+      min-height: 0;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .panel-title {
+      font-size: 14px;
+      font-weight: 800;
+      margin: 0 0 8px;
+      color: #e9d5ff;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .input-box {
+      width: 100%;
+      min-height: 40px;
+      padding: 8px 10px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--bg-input);
+      color: var(--text);
+      font-size: 13px;
+      margin-bottom: 8px;
+    }
+
+    .script-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 9px;
+      margin-bottom: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .script-card-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: #fff;
+    }
+
+    .script-card-sub {
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .card-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .btn {
+      min-height: 42px;
+      padding: 8px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      touch-action: manipulation;
+    }
+
+    .btn-sm {
+      min-height: 34px;
+      padding: 5px 9px;
+      border-radius: 8px;
+      font-size: 12px;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      border-color: var(--accent-hover);
+      color: #fff;
+    }
+
+    .btn-success {
+      background: rgba(34, 197, 94, 0.18);
+      border-color: rgba(34, 197, 94, 0.55);
+      color: #86efac;
+    }
+
+    .btn-danger {
+      background: rgba(239, 68, 68, 0.16);
+      border-color: rgba(239, 68, 68, 0.5);
+      color: #fca5a5;
+    }
+
+    .action-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      padding-top: 6px;
+      border-top: 1px solid var(--border);
+    }
+
+    .section-view {
+      display: none;
+      flex-direction: column;
+      gap: 10px;
+      padding: 12px;
+      flex: 1;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .section-view.active {
+      display: flex;
+    }
+
+    .info-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      font-size: 13px;
+      line-height: 1.5;
+    }
+
+    .external-link {
+      color: #c4b5fd;
+      font-weight: 700;
+      text-decoration: underline;
+    }
+
+    @media (max-width: 900px) {
+      body, .app-shell {
+        overflow: auto;
+        height: auto;
+        min-height: 100%;
+      }
+      .workspace {
+        grid-template-columns: 1fr;
+        overflow: visible;
+      }
+      .sidebar {
+        border-right: none;
+        border-bottom: 1px solid var(--border);
+      }
+      .nav-list {
+        flex-direction: row;
+        flex-wrap: wrap;
+      }
+      .nav-btn {
+        width: auto;
+        flex: 1 1 120px;
+      }
+      .right-pane {
+        border-left: none;
+        border-top: 1px solid var(--border);
+      }
+      .editor-wrap {
+        min-height: 210px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="top-bar">
+      <div class="window-dots" aria-hidden="true">
+        <span class="dot red"></span>
+        <span class="dot yellow"></span>
+        <span class="dot green"></span>
+      </div>
+      <div class="app-title">Volt Executor UI — iPadOS</div>
+      <div id="targetPill" class="target-pill">
+        <span class="status-dot"></span>
+        <span id="targetPillText">Desconectado · Roblox.app</span>
+      </div>
+    </header>
+
+    <div class="workspace">
+      <aside class="sidebar">
+        <div>
+          <div class="brand">VOLT</div>
+          <nav class="nav-list" aria-label="Secciones">
+            <button type="button" class="nav-btn active" data-nav="executor">⚡ Executor</button>
+            <button type="button" class="nav-btn" data-nav="hub">🌐 Script Hub</button>
+            <button type="button" class="nav-btn" data-nav="network">📡 Network</button>
+            <button type="button" class="nav-btn" data-nav="player">👤 Player</button>
+            <button type="button" class="nav-btn" data-nav="settings">⚙️ Settings</button>
+            <button type="button" class="nav-btn" data-nav="about">ℹ️ About</button>
+          </nav>
+        </div>
+
+        <div class="status-box">
+          <div class="status-row">
+            <span class="status-label">Estado:</span>
+            <span id="statusConn" class="status-val warn">Desconectado</span>
+          </div>
+          <div class="status-row">
+            <span class="status-label">App iPad:</span>
+            <span class="status-val">Roblox.app</span>
+          </div>
+          <div class="status-row">
+            <span class="status-label">Bundle ID:</span>
+            <span class="status-val">com.roblox.robloxmobile</span>
+          </div>
+          <div class="status-row">
+            <span class="status-label">Endpoint:</span>
+            <span id="statusEndpoint" class="status-val">10.7.1.1:8080</span>
+          </div>
+          <div class="status-row">
+            <span class="status-label">Usuario:</span>
+            <span class="status-val">volt_ipad</span>
+          </div>
+        </div>
+      </aside>
+
+      <main class="center-pane">
+        <div id="view-executor" class="section-view active" style="padding:0; gap:0;">
+          <div class="tabs-bar">
+            <div id="tabsContainer" style="display:flex; align-items:center; gap:6px;"></div>
+            <button type="button" id="btnAddTab" class="add-tab-btn" title="Nueva pestaña">+</button>
+          </div>
+
+          <div class="editor-wrap">
+            <div id="lineNumbers" class="line-numbers">1</div>
+            <textarea id="codeEditor" class="code-editor" spellcheck="false" placeholder="-- Escribe o carga tu script Lua/Luau aquí..."></textarea>
+          </div>
+
+          <div class="console-pane">
+            <div class="console-header">
+              <div class="console-tabs">
+                <button type="button" id="btnTabConsole" class="ctab-btn active">Console</button>
+                <button type="button" id="btnTabOutput" class="ctab-btn">Output</button>
+              </div>
+              <button type="button" id="btnClearLog" class="btn btn-sm">Clear</button>
+            </div>
+            <div id="consoleLog" class="console-log"></div>
+          </div>
+        </div>
+
+        <div id="view-hub" class="section-view">
+          <div class="info-card">
+            <div class="panel-title">
+              <span>Script Hub · Comunidad ScriptBlox</span>
+              <a class="external-link" href="https://scriptblox.com/" target="_blank" rel="noopener noreferrer">Abrir scriptblox.com ↗</a>
+            </div>
+            <p style="margin:0 0 10px; color:var(--text-muted);">
+              Busca scripts de la comunidad de <strong>ScriptBlox</strong> (<code>https://scriptblox.com/</code>) para cargar en el editor, ejecutar en <strong>Roblox.app</strong> o guardar en tus <strong>Scripts Guardados</strong>.
+            </p>
+            <input id="hubSearchInput" class="input-box" type="search" placeholder="Buscar en ScriptBlox (ej. Infinite Yield, Dex, Spy, Aimbot)..." />
+            <div id="hubResults"></div>
+          </div>
+        </div>
+
+        <div id="view-network" class="section-view">
+          <div class="info-card">
+            <div class="panel-title">Conexión Externa a Roblox.app (iPadOS)</div>
+            <p style="margin:0 0 10px; color:var(--text-muted);">
+              Configura el puente o endpoint local en iPadOS para enlazar con <strong>Roblox.app</strong> (<code>com.roblox.robloxmobile</code>).
+            </p>
+            <label for="endpointInput" style="display:block; font-size:12px; color:var(--text-muted); margin-bottom:4px;">Endpoint / Host local</label>
+            <input id="endpointInput" class="input-box" type="text" value="10.7.1.1:8080" />
+            <div class="card-actions">
+              <button type="button" id="btnPingEndpoint" class="btn btn-primary">Probar enlace</button>
+              <button type="button" id="btnToggleAttachNet" class="btn btn-success">Attach / Detach Roblox.app</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="view-player" class="section-view">
+          <div class="info-card">
+            <div class="panel-title">Perfil de Sesión iPad</div>
+            <p style="margin:0; color:var(--text-muted);">
+              Objetivo actual: <strong>Roblox.app</strong> (<code>com.roblox.robloxmobile</code>)<br />
+              Plataforma: <strong>iPadOS Touch UI</strong><br />
+              Modo de ejecución: <strong>Executor Externo</strong>
+            </p>
+          </div>
+        </div>
+
+        <div id="view-settings" class="section-view">
+          <div class="info-card">
+            <div class="panel-title">Ajustes del Editor y Guardado</div>
+            <div class="card-actions">
+              <button type="button" id="btnResetSaved" class="btn btn-danger">Restaurar scripts guardados por defecto</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="view-about" class="section-view">
+          <div class="info-card">
+            <div class="panel-title">Acerca de Volt Executor UI</div>
+            <p style="margin:0; color:var(--text-muted);">
+              Interfaz oscuro-morada optimizada para iPadOS con soporte para <strong>Roblox.app</strong>, <strong>Scripts Guardados</strong> y conexión con <strong>ScriptBlox</strong> (<code>https://scriptblox.com/</code>).
+            </p>
+          </div>
+        </div>
+      </main>
+
+      <aside class="right-pane">
+        <div>
+          <div class="panel-title">
+            <span>Scripts Guardados</span>
+            <span id="savedCountBadge" style="font-size:12px; color:var(--text-muted);">0</span>
+          </div>
+
+          <input id="newSavedTitle" class="input-box" type="text" placeholder="Nombre del nuevo script..." style="min-height:36px; margin-bottom:6px;" />
+          <div class="card-actions" style="margin-bottom:10px;">
+            <button type="button" id="btnSaveCurrentScript" class="btn btn-sm btn-primary" style="flex:1;">Guardar editor actual</button>
+          </div>
+
+          <div id="savedScriptsList"></div>
+        </div>
+
+        <div class="action-stack">
+          <button type="button" id="btnExecute" class="btn btn-primary">▶ Execute</button>
+          <button type="button" id="btnExecuteClipboard" class="btn">📋 Execute Clipboard</button>
+          <button type="button" id="btnOpenFile" class="btn">📂 Open File (.lua / .txt)</button>
+          <button type="button" id="btnAttach" class="btn btn-success">🔗 Attach Roblox.app</button>
+          <input id="fileInput" type="file" accept=".lua,.txt,text/plain" style="display:none;" />
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const DEFAULT_SAVED_SCRIPTS = [
+        {
+          id: "iy",
+          name: "Infinite Yield",
+          code: "loadstring(game:HttpGet('https://raw.githubusercontent.com/DarkNetworks/Infinite-Yield/main/latest.lua'))()"
+        },
+        {
+          id: "dex",
+          name: "Dex Explorer",
+          code: '-- Script taken from https://xenoscripts.com website --\n\nloadstring(game:HttpGet("https://obj.wearedevs.net/2/scripts/Dex%20Explorer.lua"))()'
+        },
+        {
+          id: "remotespy",
+          name: "Remote Spy",
+          code: 'loadstring(game:HttpGet("https://raw.githubusercontent.com/exxtremestuffs/SimpleSpySource/master/SimpleSpy.lua"))()'
+        }
+      ];
+
+      const SCRIPTBLOX_CATALOG = [
+        {
+          title: "Infinite Yield FE",
+          author: "EdgeIY",
+          game: "Universal · ScriptBlox",
+          code: "loadstring(game:HttpGet('https://raw.githubusercontent.com/DarkNetworks/Infinite-Yield/main/latest.lua'))()"
+        },
+        {
+          title: "Dex Explorer V3/V4",
+          author: "Community",
+          game: "Explorer · ScriptBlox",
+          code: '-- Script taken from https://xenoscripts.com website --\n\nloadstring(game:HttpGet("https://obj.wearedevs.net/2/scripts/Dex%20Explorer.lua"))()'
+        },
+        {
+          title: "SimpleSpy Remote Spy",
+          author: "exxtremestuffs",
+          game: "Debug / Remotes · ScriptBlox",
+          code: 'loadstring(game:HttpGet("https://raw.githubusercontent.com/exxtremestuffs/SimpleSpySource/master/SimpleSpy.lua"))()'
+        },
+        {
+          title: "Speed & Jump Utility",
+          author: "ScriptBlox Community",
+          game: "Universal · Roblox.app",
+          code: "local Players = game:GetService('Players')\nlocal lp = Players.LocalPlayer\nlocal hum = lp.Character and lp.Character:FindFirstChildOfClass('Humanoid')\nif hum then\n\thum.WalkSpeed = 28\n\thum.JumpPower = 65\nend"
+        }
+      ];
+
+      let memorySavedScripts = DEFAULT_SAVED_SCRIPTS.map(function (s) {
+        return { id: s.id, name: s.name, code: s.code };
+      });
+
+      function loadSavedFromStorage() {
+        try {
+          const raw = window.localStorage ? window.localStorage.getItem("volt_saved_scripts_v1") : null;
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (Array.isArray(parsed) && parsed.length > 0) {
+              memorySavedScripts = parsed;
+            }
+          }
+        } catch (err) {
+        }
+        return memorySavedScripts;
+      }
+
+      function saveToStorage(list) {
+        memorySavedScripts = list;
+        try {
+          if (window.localStorage) {
+            window.localStorage.setItem("volt_saved_scripts_v1", JSON.stringify(list));
+          }
+        } catch (err) {
+        }
+      }
+
+      const state = {
+        attached: false,
+        endpoint: "10.7.1.1:8080",
+        activeConsoleTab: "console",
+        consoleLines: [
+          "[Volt] Listo para conectar con Roblox.app (com.roblox.robloxmobile) en iPadOS.",
+          "[Volt] Scripts Guardados cargados: Infinite Yield, Dex Explorer, Remote Spy."
+        ],
+        outputLines: [
+          "[Output] Consola de salida iniciada."
+        ],
+        tabs: [
+          {
+            id: "tab-1",
+            title: "Script 1.lua",
+            code: "-- Volt Executor Externo para iPadOS (Roblox.app)\nloadstring(game:HttpGet('https://raw.githubusercontent.com/DarkNetworks/Infinite-Yield/main/latest.lua'))()"
+          }
+        ],
+        activeTabId: "tab-1",
+        savedScripts: loadSavedFromStorage()
+      };
+
+      function nowStamp() {
+        const d = new Date();
+        const pad = function (n) { return n < 10 ? "0" + n : "" + n; };
+        return "[" + pad(d.getHours()) + ":" + pad(d.getMinutes()) + ":" + pad(d.getSeconds()) + "] ";
+      }
+
+      function logConsole(msg) {
+        state.consoleLines.push(nowStamp() + msg);
+        renderConsole();
+      }
+
+      function logOutput(msg) {
+        state.outputLines.push(nowStamp() + msg);
+        renderConsole();
+      }
+
+      function renderConsole() {
+        const logEl = document.getElementById("consoleLog");
+        if (!logEl) return;
+        const lines = state.activeConsoleTab === "console" ? state.consoleLines : state.outputLines;
+        logEl.textContent = lines.join("\n");
+        logEl.scrollTop = logEl.scrollHeight;
+      }
+
+      function getActiveTab() {
+        for (let i = 0; i < state.tabs.length; i++) {
+          if (state.tabs[i].id === state.activeTabId) return state.tabs[i];
+        }
+        return state.tabs[0];
+      }
+
+      function updateLineNumbers() {
+        const editor = document.getElementById("codeEditor");
+        const lnEl = document.getElementById("lineNumbers");
+        if (!editor || !lnEl) return;
+        const count = Math.max(1, editor.value.split("\n").length);
+        let nums = [];
+        for (let i = 1; i <= count; i++) nums.push(i);
+        lnEl.textContent = nums.join("\n");
+        lnEl.scrollTop = editor.scrollTop;
+      }
+
+      function renderTabs() {
+        const container = document.getElementById("tabsContainer");
+        const editor = document.getElementById("codeEditor");
+        if (!container || !editor) return;
+        container.innerHTML = "";
+
+        state.tabs.forEach(function (tab) {
+          const chip = document.createElement("button");
+          chip.type = "button";
+          chip.className = "tab-chip" + (tab.id === state.activeTabId ? " active" : "");
+          chip.textContent = tab.title;
+          chip.onclick = function () {
+            state.activeTabId = tab.id;
+            editor.value = tab.code;
+            updateLineNumbers();
+            renderTabs();
+          };
+
+          if (state.tabs.length > 1) {
+            const closeBtn = document.createElement("span");
+            closeBtn.className = "tab-close";
+            closeBtn.textContent = "×";
+            closeBtn.onclick = function (ev) {
+              ev.stopPropagation();
+              const idx = state.tabs.findIndex(function (t) { return t.id === tab.id; });
+              state.tabs.splice(idx, 1);
+              if (state.activeTabId === tab.id) {
+                state.activeTabId = state.tabs[Math.max(0, idx - 1)].id;
+                editor.value = getActiveTab().code;
+              }
+              updateLineNumbers();
+              renderTabs();
+            };
+            chip.appendChild(closeBtn);
+          }
+
+          container.appendChild(chip);
+        });
+
+        editor.value = getActiveTab().code;
+        updateLineNumbers();
+      }
+
+      function setCodeInEditor(code, titleHint) {
+        const active = getActiveTab();
+        active.code = code;
+        if (titleHint) active.title = titleHint;
+        const editor = document.getElementById("codeEditor");
+        if (editor) editor.value = code;
+        updateLineNumbers();
+        renderTabs();
+      }
+
+      function executeLuaCode(code, sourceLabel) {
+        const trimmed = (code || "").trim();
+        if (!trimmed) {
+          logConsole("No hay código Lua para ejecutar.");
+          return;
+        }
+        if (!state.attached) {
+          logConsole("Aviso: Aún no has hecho Attach a Roblox.app (" + state.endpoint + "). Enviando cola en espera...");
+        } else {
+          logConsole("Enviando script [" + sourceLabel + "] a Roblox.app vía " + state.endpoint + "...");
+        }
+        logOutput("Executed [" + sourceLabel + "]: " + trimmed.split("\n")[0]);
+      }
+
+      function toggleAttach() {
+        state.attached = !state.attached;
+        const pill = document.getElementById("targetPill");
+        const pillText = document.getElementById("targetPillText");
+        const statusConn = document.getElementById("statusConn");
+        const btnAttach = document.getElementById("btnAttach");
+
+        if (state.attached) {
+          if (pill) pill.classList.add("attached");
+          if (pillText) pillText.textContent = "Attached · Roblox.app";
+          if (statusConn) {
+            statusConn.textContent = "Attached";
+            statusConn.className = "status-val ok";
+          }
+          if (btnAttach) btnAttach.textContent = "🔌 Detach Roblox.app";
+          logConsole("Conectado (Attached) a Roblox.app (com.roblox.robloxmobile) en " + state.endpoint + ".");
+        } else {
+          if (pill) pill.classList.remove("attached");
+          if (pillText) pillText.textContent = "Desconectado · Roblox.app";
+          if (statusConn) {
+            statusConn.textContent = "Desconectado";
+            statusConn.className = "status-val warn";
+          }
+          if (btnAttach) btnAttach.textContent = "🔗 Attach Roblox.app";
+          logConsole("Desconectado (Detached) de Roblox.app.");
+        }
+      }
+
+      function renderSavedScripts() {
+        const listEl = document.getElementById("savedScriptsList");
+        const badgeEl = document.getElementById("savedCountBadge");
+        if (!listEl) return;
+        if (badgeEl) badgeEl.textContent = String(state.savedScripts.length);
+        listEl.innerHTML = "";
+
+        state.savedScripts.forEach(function (item) {
+          const card = document.createElement("div");
+          card.className = "script-card";
+
+          const title = document.createElement("div");
+          title.className = "script-card-title";
+          title.textContent = item.name;
+
+          const preview = document.createElement("div");
+          preview.className = "script-card-sub";
+          preview.textContent = item.code.replace(/\s+/g, " ").slice(0, 68) + (item.code.length > 68 ? "..." : "");
+
+          const actions = document.createElement("div");
+          actions.className = "card-actions";
+
+          const btnLoad = document.createElement("button");
+          btnLoad.type = "button";
+          btnLoad.className = "btn btn-sm";
+          btnLoad.textContent = "Cargar";
+          btnLoad.onclick = function () {
+            setCodeInEditor(item.code, item.name + ".lua");
+            logConsole("Cargado en editor: " + item.name);
+          };
+
+          const btnRun = document.createElement("button");
+          btnRun.type = "button";
+          btnRun.className = "btn btn-sm btn-primary";
+          btnRun.textContent = "Ejecutar";
+          btnRun.onclick = function () {
+            setCodeInEditor(item.code, item.name + ".lua");
+            executeLuaCode(item.code, item.name);
+          };
+
+          const btnDel = document.createElement("button");
+          btnDel.type = "button";
+          btnDel.className = "btn btn-sm btn-danger";
+          btnDel.textContent = "Borrar";
+          btnDel.onclick = function () {
+            state.savedScripts = state.savedScripts.filter(function (s) { return s.id !== item.id; });
+            saveToStorage(state.savedScripts);
+            renderSavedScripts();
+            logConsole("Eliminado de Scripts Guardados: " + item.name);
+          };
+
+          actions.appendChild(btnLoad);
+          actions.appendChild(btnRun);
+          actions.appendChild(btnDel);
+
+          card.appendChild(title);
+          card.appendChild(preview);
+          card.appendChild(actions);
+          listEl.appendChild(card);
+        });
+      }
+
+      function renderScriptBloxHub(filterText) {
+        const container = document.getElementById("hubResults");
+        if (!container) return;
+        const q = (filterText || "").trim().toLowerCase();
+        container.innerHTML = "";
+
+        const matches = SCRIPTBLOX_CATALOG.filter(function (item) {
+          if (!q) return true;
+          return item.title.toLowerCase().indexOf(q) !== -1 ||
+            item.author.toLowerCase().indexOf(q) !== -1 ||
+            item.game.toLowerCase().indexOf(q) !== -1;
+        });
+
+        if (matches.length === 0) {
+          container.innerHTML = '<div class="script-card-sub">No hay coincidencias en ScriptBlox para "' + q + '".</div>';
+          return;
+        }
+
+        matches.forEach(function (item) {
+          const card = document.createElement("div");
+          card.className = "script-card";
+
+          const title = document.createElement("div");
+          title.className = "script-card-title";
+          title.textContent = item.title;
+
+          const sub = document.createElement("div");
+          sub.className = "script-card-sub";
+          sub.textContent = "Por " + item.author + " · " + item.game;
+
+          const actions = document.createElement("div");
+          actions.className = "card-actions";
+
+          const btnLoad = document.createElement("button");
+          btnLoad.type = "button";
+          btnLoad.className = "btn btn-sm";
+          btnLoad.textContent = "Cargar al editor";
+          btnLoad.onclick = function () {
+            setCodeInEditor(item.code, item.title + ".lua");
+            switchNav("executor");
+            logConsole("ScriptBlox cargado: " + item.title);
+          };
+
+          const btnSave = document.createElement("button");
+          btnSave.type = "button";
+          btnSave.className = "btn btn-sm btn-success";
+          btnSave.textContent = "Guardar";
+          btnSave.onclick = function () {
+            const entry = {
+              id: "sb-" + Date.now() + "-" + Math.floor(Math.random() * 1000),
+              name: item.title,
+              code: item.code
+            };
+            state.savedScripts.unshift(entry);
+            saveToStorage(state.savedScripts);
+            renderSavedScripts();
+            logConsole("Guardado desde ScriptBlox: " + item.title);
+          };
+
+          const btnExec = document.createElement("button");
+          btnExec.type = "button";
+          btnExec.className = "btn btn-sm btn-primary";
+          btnExec.textContent = "Ejecutar";
+          btnExec.onclick = function () {
+            setCodeInEditor(item.code, item.title + ".lua");
+            executeLuaCode(item.code, item.title);
+          };
+
+          actions.appendChild(btnLoad);
+          actions.appendChild(btnSave);
+          actions.appendChild(btnExec);
+
+          card.appendChild(title);
+          card.appendChild(sub);
+          card.appendChild(actions);
+          container.appendChild(card);
+        });
+      }
+
+      function switchNav(sectionName) {
+        document.querySelectorAll(".nav-btn").forEach(function (btn) {
+          btn.classList.toggle("active", btn.getAttribute("data-nav") === sectionName);
+        });
+        document.querySelectorAll(".section-view").forEach(function (view) {
+          view.classList.remove("active");
+        });
+        const targetView = document.getElementById("view-" + sectionName);
+        if (targetView) targetView.classList.add("active");
+      }
+
+      function initApp() {
+        document.querySelectorAll(".nav-btn").forEach(function (btn) {
+          btn.onclick = function () {
+            switchNav(btn.getAttribute("data-nav"));
+          };
+        });
+
+        const editor = document.getElementById("codeEditor");
+        if (editor) {
+          editor.oninput = function () {
+            getActiveTab().code = editor.value;
+            updateLineNumbers();
+          };
+          editor.onscroll = function () {
+            const lnEl = document.getElementById("lineNumbers");
+            if (lnEl) lnEl.scrollTop = editor.scrollTop;
+          };
+        }
+
+        const btnAddTab = document.getElementById("btnAddTab");
+        if (btnAddTab) {
+          btnAddTab.onclick = function () {
+            const idx = state.tabs.length + 1;
+            const newTab = {
+              id: "tab-" + Date.now(),
+              title: "Script " + idx + ".lua",
+              code: "-- Nuevo script Lua\nprint('Volt iPadOS')"
+            };
+            state.tabs.push(newTab);
+            state.activeTabId = newTab.id;
+            renderTabs();
+            logConsole("Nueva pestaña creada: " + newTab.title);
+          };
+        }
+
+        const btnTabConsole = document.getElementById("btnTabConsole");
+        const btnTabOutput = document.getElementById("btnTabOutput");
+        const btnClearLog = document.getElementById("btnClearLog");
+
+        if (btnTabConsole) {
+          btnTabConsole.onclick = function () {
+            state.activeConsoleTab = "console";
+            btnTabConsole.classList.add("active");
+            if (btnTabOutput) btnTabOutput.classList.remove("active");
+            renderConsole();
+          };
+        }
+
+        if (btnTabOutput) {
+          btnTabOutput.onclick = function () {
+            state.activeConsoleTab = "output";
+            btnTabOutput.classList.add("active");
+            if (btnTabConsole) btnTabConsole.classList.remove("active");
+            renderConsole();
+          };
+        }
+
+        if (btnClearLog) {
+          btnClearLog.onclick = function () {
+            if (state.activeConsoleTab === "console") state.consoleLines = [];
+            else state.outputLines = [];
+            renderConsole();
+          };
+        }
+
+        const btnSaveCurrent = document.getElementById("btnSaveCurrentScript");
+        const newSavedTitle = document.getElementById("newSavedTitle");
+        if (btnSaveCurrent) {
+          btnSaveCurrent.onclick = function () {
+            const currentCode = editor ? editor.value : "";
+            if (!currentCode.trim()) {
+              logConsole("El editor está vacío; no se guardó ningún script.");
+              return;
+            }
+            const customName = (newSavedTitle && newSavedTitle.value.trim()) || ("Script " + (state.savedScripts.length + 1));
+            state.savedScripts.unshift({
+              id: "custom-" + Date.now(),
+              name: customName,
+              code: currentCode
+            });
+            saveToStorage(state.savedScripts);
+            if (newSavedTitle) newSavedTitle.value = "";
+            renderSavedScripts();
+            logConsole("Guardado en Scripts Guardados: " + customName);
+          };
+        }
+
+        const btnExecute = document.getElementById("btnExecute");
+        if (btnExecute) {
+          btnExecute.onclick = function () {
+            executeLuaCode(editor ? editor.value : "", getActiveTab().title);
+          };
+        }
+
+        const btnExecuteClipboard = document.getElementById("btnExecuteClipboard");
+        if (btnExecuteClipboard) {
+          btnExecuteClipboard.onclick = function () {
+            if (navigator.clipboard && navigator.clipboard.readText) {
+              navigator.clipboard.readText().then(function (clipText) {
+                if (clipText && clipText.trim()) {
+                  setCodeInEditor(clipText, "Clipboard.lua");
+                  executeLuaCode(clipText, "Clipboard");
+                } else {
+                  logConsole("Portapapeles vacío.");
+                }
+              }).catch(function () {
+                logConsole("Permiso de portapapeles bloqueado en iPadOS; pega el script directamente en el editor.");
+              });
+            } else {
+              logConsole("Portapapeles no disponible; pega el script directamente en el editor.");
+            }
+          };
+        }
+
+        const btnOpenFile = document.getElementById("btnOpenFile");
+        const fileInput = document.getElementById("fileInput");
+        if (btnOpenFile && fileInput) {
+          btnOpenFile.onclick = function () {
+            fileInput.click();
+          };
+          fileInput.onchange = function (ev) {
+            const file = ev.target.files && ev.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function (loadEv) {
+              const content = String(loadEv.target.result || "");
+              setCodeInEditor(content, file.name);
+              logConsole("Archivo cargado en el editor: " + file.name);
+            };
+            reader.readAsText(file);
+            fileInput.value = "";
+          };
+        }
+
+        const btnAttach = document.getElementById("btnAttach");
+        if (btnAttach) btnAttach.onclick = toggleAttach;
+
+        const btnToggleAttachNet = document.getElementById("btnToggleAttachNet");
+        if (btnToggleAttachNet) btnToggleAttachNet.onclick = toggleAttach;
+
+        const btnPingEndpoint = document.getElementById("btnPingEndpoint");
+        const endpointInput = document.getElementById("endpointInput");
+        if (btnPingEndpoint && endpointInput) {
+          btnPingEndpoint.onclick = function () {
+            const val = endpointInput.value.trim() || "10.7.1.1:8080";
+            state.endpoint = val;
+            const statusEp = document.getElementById("statusEndpoint");
+            if (statusEp) statusEp.textContent = val;
+            logConsole("Verificando enlace externo hacia Roblox.app en " + val + "...");
+          };
+        }
+
+        const hubSearch = document.getElementById("hubSearchInput");
+        if (hubSearch) {
+          hubSearch.oninput = function () {
+            renderScriptBloxHub(hubSearch.value);
+          };
+        }
+
+        const btnResetSaved = document.getElementById("btnResetSaved");
+        if (btnResetSaved) {
+          btnResetSaved.onclick = function () {
+            state.savedScripts = DEFAULT_SAVED_SCRIPTS.map(function (s) {
+              return { id: s.id, name: s.name, code: s.code };
+            });
+            saveToStorage(state.savedScripts);
+            renderSavedScripts();
+            logConsole("Scripts Guardados restaurados a los valores por defecto.");
+          };
+        }
+
+        renderTabs();
+        renderSavedScripts();
+        renderScriptBloxHub("");
+        renderConsole();
+      }
+
+      if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", initApp);
+      } else {
+        initApp();
+      }
+    })();
+  </script>
+</body>
+</html>
