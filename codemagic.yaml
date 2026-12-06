@@ -10,11 +10,28 @@ workflows:
       node: latest
       xcode: latest
     scripts:
-      - name: Preparar www y capacitor.config.json desde index.html
+      - name: Preparar www y capacitor.config.json automáticamente
         script: |
           set -e
           mkdir -p www
-          cp index.html www/index.html
+
+          if [ -f "www/index.html" ]; then
+            echo "Usando www/index.html ya existente en el repo"
+          elif [ -f "index.html" ]; then
+            cp index.html www/index.html
+            echo "Copiado index.html de la raíz a www/index.html"
+          else
+            FOUND_HTML=$(find . -maxdepth 3 -name "*.html" ! -path "./node_modules/*" ! -path "./ios/*" | head -n 1)
+            if [ -n "$FOUND_HTML" ]; then
+              cp "$FOUND_HTML" www/index.html
+              echo "Copiado $FOUND_HTML a www/index.html"
+            else
+              echo "ERROR: No hay ningún archivo .html en el repositorio de GitHub."
+              ls -la
+              exit 1
+            fi
+          fi
+
           cat << 'EOF' > capacitor.config.json
           {
             "appId": "com.volt.executor.ipad",
