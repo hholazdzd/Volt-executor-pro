@@ -10,8 +10,9 @@ workflows:
       node: latest
       xcode: latest
     scripts:
-      - name: Preparar carpeta www desde index.html
+      - name: Preparar www y capacitor.config.json desde index.html
         script: |
+          set -e
           mkdir -p www
           cp index.html www/index.html
           cat << 'EOF' > capacitor.config.json
@@ -24,30 +25,51 @@ workflows:
             }
           }
           EOF
-      - name: Instalar dependencias de Capacitor
+      - name: Instalar Capacitor y crear plataforma iOS
         script: |
-          npm init -y
-          npm install @capacitor/core @capacitor/cli @capacitor/ios
-          npx cap add ios
-      - name: Sincronizar www/index.html con iOS
+          set -e
+          cat << 'EOF' > package.json
+          {
+            "name": "volt-executor-ui",
+            "version": "1.0.0",
+            "private": true
+          }
+          EOF
+          npm install --no-audit --no-fund @capacitor/core @capacitor/cli @capacitor/ios
+          CAPACITOR_NON_INTERACTIVE=true npx cap add ios
+      - name: Sincronizar www/index.html y dependencias iOS
         script: |
+          set -e
           npx cap copy ios
           npx cap sync ios
+          if [ -f "ios/App/Podfile" ]; then
+            cd ios/App && pod install --repo-update || pod install
+          fi
       - name: Compilar .app y empaquetar Payload para .ipa
         script: |
+          set -e
+          cd "$CM_BUILD_DIR"
           xcodebuild -workspace "$XCODE_WORKSPACE" \
             -scheme "$XCODE_SCHEME" \
             -configuration Release \
             -sdk iphoneos \
             -derivedDataPath "$HOME/derived_data" \
             build \
-            CODE_SIGNING_ALLOWED=NO
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            AD_HOC_CODE_SIGNING_ALLOWED=YES
+
+          APP_PATH=$(find "$HOME/derived_data/Build/Products" -name "*.app" -maxdepth 3 | head -n 1)
+          echo "APP_PATH: $APP_PATH"
+          if [ -z "$APP_PATH" ]; then
+            echo "ERROR: No se encontró ningún archivo .app en DerivedData"
+            exit 1
+          fi
 
           rm -rf "$HOME/build_ipa"
           mkdir -p "$HOME/build_ipa/Payload"
-          APP_PATH=$(find "$HOME/derived_data/Build/Products/Release-iphoneos" -name "*.app" -maxdepth 1 | head -n 1)
-          echo "APP_PATH encontrado: $APP_PATH"
           cp -R "$APP_PATH" "$HOME/build_ipa/Payload/"
+          ls -la "$HOME/build_ipa/Payload"
           cd "$HOME/build_ipa" && zip -r -y "$CM_BUILD_DIR/VoltExecutor-iPadOS.ipa" Payload
     artifacts:
       - "$CM_BUILD_DIR/*.ipa"
