@@ -5,88 +5,67 @@ workflows:
     instance_type: mac_mini_m2
     environment:
       vars:
-        XCODE_WORKSPACE: "ios/App/App.xcworkspace"
         XCODE_SCHEME: "App"
       node: latest
       xcode: latest
     scripts:
-      - name: Preparar www y capacitor.config.json automáticamente
+      - name: Preparar www y capacitor.config.json
         script: |
           set -e
           mkdir -p www
-
-          if [ -f "www/index.html" ]; then
-            echo "Usando www/index.html ya existente en el repo"
-          elif [ -f "index.html" ]; then
+          if [ -f "index.html" ]; then
             cp index.html www/index.html
-            echo "Copiado index.html de la raíz a www/index.html"
+          elif [ -f "www/index.html" ]; then
+            echo "Usando www/index.html existente"
           else
-            FOUND_HTML=$(find . -maxdepth 3 -name "*.html" ! -path "./node_modules/*" ! -path "./ios/*" | head -n 1)
-            if [ -n "$FOUND_HTML" ]; then
-              cp "$FOUND_HTML" www/index.html
-              echo "Copiado $FOUND_HTML a www/index.html"
-            else
-              echo "ERROR: No hay ningún archivo .html en el repositorio de GitHub."
-              ls -la
-              exit 1
-            fi
+            echo "Falta index.html en el repositorio"
+            exit 1
           fi
 
           cat << 'EOF' > capacitor.config.json
           {
             "appId": "com.volt.executor.ipad",
             "appName": "Volt Executor UI",
-            "webDir": "www",
-            "server": {
-              "iosScheme": "capacitor"
-            }
+            "webDir": "www"
           }
           EOF
-      - name: Instalar Capacitor y crear plataforma iOS
+      - name: Instalar Capacitor y generar ios
         script: |
           set -e
-          cat << 'EOF' > package.json
-          {
-            "name": "volt-executor-ui",
-            "version": "1.0.0",
-            "private": true
-          }
-          EOF
+          npm init -y
           npm install --no-audit --no-fund @capacitor/core @capacitor/cli @capacitor/ios
           CAPACITOR_NON_INTERACTIVE=true npx cap add ios
-      - name: Sincronizar www/index.html y dependencias iOS
-        script: |
-          set -e
-          npx cap copy ios
           npx cap sync ios
-          if [ -f "ios/App/Podfile" ]; then
-            cd ios/App && pod install --repo-update || pod install
-          fi
-      - name: Compilar .app y empaquetar Payload para .ipa
+      - name: Compilar .app y crear .ipa
         script: |
           set -e
           cd "$CM_BUILD_DIR"
-          xcodebuild -workspace "$XCODE_WORKSPACE" \
+
+          if [ -d "ios/App/App.xcworkspace" ]; then
+            TARGET_FLAG=(-workspace "ios/App/App.xcworkspace")
+          else
+            TARGET_FLAG=(-project "ios/App/App.xcodeproj")
+          fi
+
+          xcodebuild "${TARGET_FLAG[@]}" \
             -scheme "$XCODE_SCHEME" \
             -configuration Release \
             -sdk iphoneos \
-            -derivedDataPath "$HOME/derived_data" \
+            -derivedDataPath "$HOME/dd" \
             build \
+            CODE_SIGNING_ALLOWED=NO \
             CODE_SIGNING_REQUIRED=NO \
             CODE_SIGN_IDENTITY="" \
-            AD_HOC_CODE_SIGNING_ALLOWED=YES
+            DEVELOPMENT_TEAM="" \
+            PROVISIONING_PROFILE_SPECIFIER=""
 
-          APP_PATH=$(find "$HOME/derived_data/Build/Products" -name "*.app" -maxdepth 3 | head -n 1)
-          echo "APP_PATH: $APP_PATH"
-          if [ -z "$APP_PATH" ]; then
-            echo "ERROR: No se encontró ningún archivo .app en DerivedData"
-            exit 1
-          fi
+          APP_FILE=$(find "$HOME/dd/Build/Products" -name "*.app" | head -n 1)
+          echo "APP encontrado: $APP_FILE"
+          test -n "$APP_FILE"
 
-          rm -rf "$HOME/build_ipa"
-          mkdir -p "$HOME/build_ipa/Payload"
-          cp -R "$APP_PATH" "$HOME/build_ipa/Payload/"
-          ls -la "$HOME/build_ipa/Payload"
-          cd "$HOME/build_ipa" && zip -r -y "$CM_BUILD_DIR/VoltExecutor-iPadOS.ipa" Payload
+          rm -rf "$HOME/ipa_build/Payload"
+          mkdir -p "$HOME/ipa_build/Payload"
+          cp -R "$APP_FILE" "$HOME/ipa_build/Payload/"
+          (cd "$HOME/ipa_build" && zip -r -y "$CM_BUILD_DIR/VoltExecutor.ipa" Payload)
     artifacts:
       - "$CM_BUILD_DIR/*.ipa"
